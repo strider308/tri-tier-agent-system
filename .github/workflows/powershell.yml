@@ -21,6 +21,14 @@ jobs:
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Inventory tracked Windows PowerShell references
+        shell: pwsh
+        run: |
+          Write-Host "RUNNER: $($PSVersionTable.PSVersion)"
+          $hits = git grep -InioE 'powershell[.]exe|shell: +powershell\b' -- '*.ps1' '*.psm1' '*.psd1' '*.cmd' '*.bat' '*.yml' '*.yaml' '*.js' '*.ts' '*.py' '*.cs' '*.json' '*.toml' '*.sh'
+          if ($LASTEXITCODE -gt 1) { throw 'Inventory failed' }
+          foreach ($hit in $hits) { Write-Host "LEGACY: $hit" }
+          exit 0
 
       - name: Verify repository
         shell: pwsh
