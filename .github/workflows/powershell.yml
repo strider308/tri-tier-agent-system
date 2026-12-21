@@ -29,11 +29,28 @@ jobs:
           if ($LASTEXITCODE -gt 1) { throw 'Inventory failed' }
           foreach ($hit in $hits) { Write-Host "LEGACY: $hit" }
           exit 0
+      - name: Select verified PowerShell 7.7.1
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'PowerShell-7.7.1-win-x64.zip'
+          $dir = Join-Path $env:RUNNER_TEMP 'ps-7.7.1'
+          Invoke-WebRequest "https://github.com/PowerShell/PowerShell/releases/download/v7.7.1/PowerShell-7.7.1-win-x64.zip" -OutFile $zip -MaximumRetryCount 2
+          if ((Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash -ne '8F4C3878C8DA9A5A599C23294FD585AB3C4269A4EC140CF18B7904CDCA132A48') { throw 'PowerShell hash mismatch' }
+          Expand-Archive -LiteralPath $zip -DestinationPath $dir
+          $dir >> $env:GITHUB_PATH
+          "EOS_TEST_ENGINE=$dir\pwsh.exe" >> $env:GITHUB_ENV
+      - name: Verify PowerShell host and child command resolution
+        shell: pwsh
+        run: |
+          $v = & $env:EOS_TEST_ENGINE -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+          $child = & pwsh.exe -NoProfile -Command '$PSVersionTable.PSVersion.ToString()'
+          Write-Host "PowerShell host=$v child=$child"
+          if ($v -ne '7.7.1' -or $child -ne '7.7.1') { throw 'Wrong PowerShell version' }
 
       - name: Verify repository
         shell: pwsh
-        run: ./scripts/verify-repository.ps1
+        run: "& $env:EOS_TEST_ENGINE -NoProfile -File ./scripts/verify-repository.ps1"
 
       - name: Run CLI doctor
         shell: pwsh
-        run: ./src/tri-agent.ps1 doctor
+        run: "& $env:EOS_TEST_ENGINE -NoProfile -File ./src/tri-agent.ps1 doctor"
