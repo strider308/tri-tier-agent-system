@@ -1440,7 +1440,10 @@ function Invoke-TriTierInstall {
         $PowerShellLauncher = @'
 $Root = Split-Path -Parent $PSScriptRoot
 $CliPath = Join-Path $Root 'src\tri-agent.ps1'
+$ErrorActionPreference = 'Stop'
+$global:LASTEXITCODE = 0
 & $CliPath @args
+if (-not $?) { exit 1 }
 exit $LASTEXITCODE
 '@
 

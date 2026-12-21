@@ -147,6 +147,12 @@ param(
     [switch]$Json
 )
 
+# Run execution consumes existing state, never a new prompt. Reject mixed
+# invocations before importing modules, opening state or dispatching work.
+if ($Command -in @('exec','exec-resume','exec-status') -and $PSBoundParameters.ContainsKey('Prompt')) {
+    throw 'Run commands require -RunId and do not consume -Prompt. For EngineeringOS prompt tasks use its checkout launcher.'
+}
+
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 

@@ -274,6 +274,17 @@ try {
         'not owned by tri-tier'
     )
 
+    $wrapper = Join-Path $InstallTarget 'bin/tri-agent.ps1'
+    $engine = (Get-Command pwsh -CommandType Application | Select-Object -First 1).Source
+    $versionText = & $engine -NoProfile -File $wrapper version
+    Test-Condition -Name 'Installed wrapper returns version' -Value ($LASTEXITCODE -eq 0 -and ($versionText -join ' ') -match '0\.10\.0-alpha')
+    $null = & $engine -NoProfile -File $wrapper exec -Tier terra -Prompt fixture 2>&1
+    Test-Condition -Name 'Unknown tier never returns success' -Value ($LASTEXITCODE -ne 0)
+    foreach ($verb in 'exec','exec-resume','exec-status') {
+        $outputText = & $engine -NoProfile -File $wrapper $verb -ProjectPath $UnmanagedTarget -RunId fixture -Prompt ignored 2>&1 | Out-String
+        Test-Condition -Name "$verb rejects mixed CLI contract" -Value ($LASTEXITCODE -ne 0 -and $outputText -match 'Run commands require')
+    }
+
     $UnmanagedPlan = New-TriTierInstallPlan `
         -SourceRoot $RepositoryRoot `
         -TargetRoot $UnmanagedTarget
